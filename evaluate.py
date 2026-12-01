@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, IsolationForest
-from sklearn.metrics import f1_score, roc_auc_score
+from sklearn.metrics import f1_score, roc_auc_score, roc_curve
 from sklearn.neighbors import NearestNeighbors
 
 from data import DATASETS, Encoder, load, split
@@ -95,8 +95,11 @@ def attack_scores(ctx, S):
 
 
 def tpr_at_fpr(s_mem, s_non, fpr=FPR):
-    thr = np.quantile(s_non, 1 - fpr)
-    return float(np.mean(s_mem > thr))
+    """TPR at a fixed FPR, read off the ROC curve. Interpolating between ROC points
+    handles tied scores (e.g. duplicate records at distance 0) like a randomized threshold."""
+    y = np.r_[np.ones(len(s_mem)), np.zeros(len(s_non))]
+    f, t, _ = roc_curve(y, np.r_[s_mem, s_non])
+    return float(np.interp(fpr, f, t))
 
 
 def privacy(ctx, syn, outlier_defs=OUTLIER_DEFS, attacks=ATTACKS):

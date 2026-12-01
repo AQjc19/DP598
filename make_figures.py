@@ -131,8 +131,8 @@ def fig_planted(res, pagg, patt, agg, datasets):
                 lo, hi = unaltered[col].min(), unaltered[col].max()
                 ax.axhspan(lo, hi, color=GRID, lw=0)
                 if i == 0:
-                    ax.text(250, hi + 0.005, "range for unaltered generators", ha="right",
-                            va="bottom", fontsize=6.5, color=MUTED)
+                    ax.text(250, lo - 0.005, "gray: range for unaltered generators", ha="right",
+                            va="top", fontsize=6.5, color=MUTED)
             for base, c in [("tvae", BLUE), ("ctgan", ORANGE)]:
                 m, s = mean.loc[(ds, base)], sd.loc[(ds, base)]
                 ax.errorbar(m.index, m[col], yerr=s[col], color=c, lw=1.8, marker="o", ms=4,
