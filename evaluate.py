@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, IsolationForest
-from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
+from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.neighbors import NearestNeighbors
 
 from data import DATASETS, Encoder, load, split
@@ -41,8 +41,7 @@ def tstr(ds, syn, test):
         return np.nan, np.nan
     clf = HistGradientBoostingClassifier(categorical_features="from_dtype", random_state=0)
     clf.fit(Xs, ys)
-    p = clf.predict(Xt)
-    return accuracy_score(yt, p), f1_score(yt, p)
+    return roc_auc_score(yt, clf.predict_proba(Xt)[:, 1]), f1_score(yt, clf.predict(Xt))
 
 
 # ---------------------------------------------------------------- outliers
@@ -150,15 +149,15 @@ def contexts(args):
 def run_main(args):
     agg_rows, attack_rows = [], []
     for ds, ctx, seed_dir in contexts(args):
-        acc, f1 = tstr(ds, ctx.parts["train"], ctx.parts["test"])
+        auc, f1 = tstr(ds, ctx.parts["train"], ctx.parts["test"])
         agg_rows.append({"dataset": ds.name, "seed": ctx.seed, "model": "real",
-                         "tstr_acc": acc, "tstr_f1": f1})
+                         "tstr_auc": auc, "tstr_f1": f1})
         for path in sorted(seed_dir.glob("*.csv")):
             syn = read_syn(ds, path)
-            acc, f1 = tstr(ds, syn, ctx.parts["test"])
+            auc, f1 = tstr(ds, syn, ctx.parts["test"])
             agg, rows = privacy(ctx, syn)
             key = {"dataset": ds.name, "seed": ctx.seed, "model": path.stem}
-            agg_rows.append({**key, "tstr_acc": acc, "tstr_f1": f1, **agg})
+            agg_rows.append({**key, "tstr_auc": auc, "tstr_f1": f1, **agg})
             attack_rows += [{**key, **r} for r in rows]
             print(key, f"f1={f1:.3f} dcr={agg['dcr_share']:.3f}", flush=True)
     out = Path(args.out)
