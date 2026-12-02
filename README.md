@@ -1,6 +1,6 @@
 # Do aggregate privacy checks hide risk to outlier records in synthetic tabular data?
 
-STATS 507 course project (Megha Chaudhari, Austin Qi).
+CSE598 course project (Megha Chaudhari, Austin Qi).
 
 ## Reproduce
 
