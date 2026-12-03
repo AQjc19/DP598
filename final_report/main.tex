@@ -16,13 +16,13 @@
 \title{\textbf{Good Data or Leaked Data?}\\[2pt]
 \large Aggregate Privacy Checks Miss Leakage Concentrated on Outlier Records in Synthetic Tabular Data}
 \author{Megha Chaudhari \and Austin Qi}
-\date{STATS 507 Final Project Report}
+\date{CSE598 Final Project Report}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Papers that propose generators for synthetic tabular data usually summarize privacy with a single dataset-level check, such as whether synthetic records lie closer to the training data than to held-out data (the DCR share). Privacy attacks, however, show that the records most at risk are outliers. We ask whether the aggregate check would notice leakage that is concentrated on those records. On UCI Adult and Bank Marketing, with five generators and five random seeds, we first find that a SMOTE-style interpolation baseline exposes outlier records to a membership inference attack about twice as often as typical records, while CTGAN, TVAE and a Gaussian copula show no leakage detectable by our attacks. We then plant near-copies of a few outlier training records into CTGAN and TVAE output. With 1\% of rows planted, 11\% of outlier members become identifiable at a 1\% false-positive rate, yet the DCR share moves by only 0.005, less than its variation across seeds. Reporting the attack's success on outlier records separately, which costs no more than the DCR share, detects the leakage once 0.5\% of rows are planted in every run. We recommend that privacy evaluations of synthetic data report record-level attack results for high-risk subgroups alongside any aggregate check.
+Papers that propose generators for synthetic tabular data usually summarize privacy with a single dataset-level check, such as whether synthetic records lie closer to the training data than to held-out data (the DCR share). Privacy attacks, however, show that the records most at risk are outliers. We ask whether the aggregate check would notice leakage that is concentrated on those records. On UCI Adult and Bank Marketing, with five generators and five random seeds, we first find that a SMOTE-style interpolation baseline exposes outlier records to a membership inference attack about twice as often as typical records, while CTGAN, TVAE and a Gaussian copula show no leakage detectable by our attacks. We then plant near-copies of a few outlier training records into CTGAN and TVAE output. With 1\% of rows planted, 11\% of outlier members become identifiable at a 1\% false-positive rate, yet the DCR share moves by only 0.005, less than its variation across seeds. Reporting the attack's success on outlier records separately, which costs no more than the DCR share, detects the leakage once 0.5\% of rows are planted in every run. Three further experiments test the obvious responses. A stronger, density-based attack confirms the picture. Removing the records the attack exposes does not remove the risk: it exposes a new set of previously safe records, about three times as many by the third round as removing the same number of records at random (a privacy onion effect). A differentially private generator shows no leakage at any privacy budget and, on Bank Marketing, matches CTGAN's utility at $\varepsilon = 1$. We recommend that privacy evaluations of synthetic data report record-level attack results for high-risk subgroups alongside any aggregate check, and re-run them after any change to the training data.
 \end{abstract}
 
 \section{Introduction}
@@ -37,11 +37,13 @@ These two lines of work leave an open question, which this project addresses:
 \emph{When a synthetic dataset passes the aggregate privacy check that generator papers commonly report, can outlier records in the training data still be exposed at a much higher rate than typical records?}
 \end{quote}
 
-We test two hypotheses. \textbf{H1:} a membership inference attack succeeds more often on outlier records than on typical records. \textbf{H2:} the aggregate DCR check does not reveal leakage that is concentrated on outliers. Our contributions are:
+We test three hypotheses. \textbf{H1:} a membership inference attack succeeds more often on outlier records than on typical records. \textbf{H2:} the aggregate DCR check does not reveal leakage that is concentrated on outliers. \textbf{H3:} removing the records an attack exposes does not make the remaining records safe, because other records take their place (the \emph{privacy onion effect} of Carlini et al.~[15], so far shown for classifiers). Our contributions are:
 \begin{enumerate}
 \item An evaluation of the evaluation: we test whether a widely reported privacy check can detect a specific, realistic failure, rather than proposing a new generator or attack.
 \item A controlled planted-leakage design, adapted from how Herurkar et al.~[5] test fidelity metrics: we inject a known amount of outlier leakage and measure how each check responds.
-\item Evidence on two datasets that the aggregate check misses such leakage, and that a per-group attack report of the same cost detects it.
+\item Evidence on two datasets that the aggregate check misses such leakage, and that a per-group attack report of the same cost detects it, under three simple attacks and a stronger density-based attack~[14].
+\item To our knowledge, the first test of the privacy onion effect for synthetic tabular data, with a random-removal control: removing exposed records exposes new ones.
+\item A comparison with a differentially private generator~[16, 18], which shows how the formal guarantee trades off against utility in the same evaluation.
 \end{enumerate}
 
 \section{Related Work}
@@ -50,9 +52,19 @@ We test two hypotheses. \textbf{H1:} a membership inference attack succeeds more
 
 \textbf{Utility and fidelity evaluation.} Esteban et al.~[4] introduced \emph{train on synthetic, test on real} (TSTR) and its reverse (TRTS), now standard utility tests; CTGAN and TabDDPM evaluate utility the same way. Herurkar et al.~[5] show that common fidelity scores such as SDV Fidelity can be insensitive to added noise and dropped modes, and propose FAED, FPCAD and RFIS, distribution distances inspired by FID and the Inception Score. Their method is to inject known defects into data and check whether each metric responds. We adapt this design to privacy checks.
 
-\textbf{Privacy evaluation.} Where generator papers check privacy, they compare the training set with held-out data as a whole. Esteban et al.~[4] conclude their model does not memorize because reconstruction errors (Kolmogorov--Smirnov test) and an MMD three-sample test do not differ between training and test data; TabDDPM reports DCR to show its samples are less similar to training records than SMOTE's. Membership inference attacks~[7] instead target individual records, and Carlini et al.~[8] argue that they should be evaluated by the true-positive rate at a low false-positive rate, since an average-case score can hide that a few records are reliably exposed. Stadler et al.~[6] apply shadow-model attacks to synthetic data, find that outliers stay highly vulnerable, and argue against similarity-based privacy metrics. Their attacks train many generative models per target, which is too costly to be routine. Formal protection comes from differential privacy, through DP-SGD~[9] (used by Esteban et al.) or PATE-GAN~[10], at a significant cost in utility~[6].
+\textbf{Privacy evaluation.} Where generator papers check privacy, they compare the training set with held-out data as a whole. Esteban et al.~[4] conclude their model does not memorize because reconstruction errors (Kolmogorov--Smirnov test) and an MMD three-sample test do not differ between training and test data; TabDDPM reports DCR to show its samples are less similar to training records than SMOTE's. Membership inference attacks~[7] instead target individual records, and Carlini et al.~[8] argue that they should be evaluated by the true-positive rate at a low false-positive rate, since an average-case score can hide that a few records are reliably exposed. Stadler et al.~[6] apply shadow-model attacks to synthetic data, find that outliers stay highly vulnerable, and argue against similarity-based privacy metrics. Their attacks train many generative models per target, which is too costly to be routine. Van Breugel et al.~[14] propose DOMIAS, a stronger attack that compares the density of the synthetic data around a record with the density of the population, and so detects local overfitting that a nearest-neighbor attack misses. Formal protection comes from differential privacy~[18], through DP-SGD~[9] (used by Esteban et al.), PATE-GAN~[10], or by releasing noisy low-dimensional marginals and sampling from a graphical model built on them, as in PrivBayes~[16]; these protections usually cost utility~[6].
 
-\textbf{Gap.} Record-level work shows that outliers are at risk; generator papers report aggregate checks. We found no work testing whether those aggregate checks detect leakage concentrated on outliers.
+\textbf{Which records are at risk.} Carlini et al.~[15] show for image classifiers that risk is relative: when the records most exposed to membership inference are removed and the model is retrained, a new layer of previously safe records becomes exposed. They call this the privacy onion effect. It implies that removing vulnerable records is not a defense. We test whether the same holds for synthetic data.
+
+\textbf{Gap.} Record-level work shows that outliers are at risk; generator papers report aggregate checks. We found no work testing whether those aggregate checks detect leakage concentrated on outliers, or whether the onion effect carries over to synthetic data.
+
+\section{Background}
+
+\textbf{Membership inference.} A data holder trains a generator on a set $T$ drawn from a population and releases synthetic data $S$. An attacker who sees $S$ and a target record $x$ guesses whether $x \in T$. An attack is a score function; thresholding it trades true positives (members flagged) against false positives (non-members flagged). We evaluate attacks on members from $T$ and non-members from a holdout set $H$ drawn from the same population. Carlini et al.~[8] argue that the useful summary is the true-positive rate at a low false-positive rate, here 1\%, because an attack that confidently identifies a few people is a real harm even if its average accuracy is near chance. Random guessing gives a TPR equal to the FPR.
+
+\textbf{Per-group evaluation.} To compare typical and outlier records, we compute TPR@1\%FPR separately within each group: the threshold is set so that 1\% of the group's non-members are flagged. This models an attacker who targets that group, for instance by checking only unusual records. A single threshold for all records models an attacker who does not; Section~\ref{sec:threshold} compares the two.
+
+\textbf{Differential privacy.} A randomized algorithm $M$ is $\varepsilon$-differentially private if, for any two datasets $D, D'$ that differ in one record and any set of outputs $O$, $\Pr[M(D) \in O] \le e^{\varepsilon} \Pr[M(D') \in O]$~[18]. Smaller $\varepsilon$ means stronger protection. The Laplace mechanism achieves $\varepsilon$-DP for a vector of counts by adding independent Laplace noise with scale $\Delta/\varepsilon$, where $\Delta$ is the most one record can change the counts in $L_1$ norm. Privacy budgets add up over several releases (sequential composition), and anything computed from a DP output without returning to the data remains DP (post-processing). DP bounds membership inference for every record, outliers included: no attack can reach a TPR above $e^{\varepsilon}$ times its FPR.
 
 \section{Methods}
 
@@ -70,13 +82,19 @@ We test two hypotheses. \textbf{H1:} a membership inference attack succeeds more
 \end{equation}
 with ties counted as one half. Because $T$ and $H$ are equally sized samples of the same population, a generator that does not copy its training data gives a value near 0.5.
 
-\textbf{Membership inference attacks.} Each attack assigns every training record (a member) and every holdout record (a non-member) a score; higher means ``more likely a member''. The \emph{nearest-neighbor} attack uses $-d(x, S)$; the \emph{5-neighbor} attack uses minus the mean distance to the five nearest synthetic records; the \emph{calibrated} attack uses $d(x, C) - d(x, S)$, which discounts records that are isolated in the population anyway, in the spirit of per-record calibration~[8]. Following Carlini et al.~[8], we report the true-positive rate at a 1\% false-positive rate (TPR@1\%FPR), read from the ROC curve so that tied scores (8\% of Bank Marketing records have an exact duplicate) are handled correctly. Random guessing gives 1\%. We compute it separately for typical and outlier records.
+\textbf{Membership inference attacks.} Each attack assigns every training record (a member) and every holdout record (a non-member) a score; higher means ``more likely a member''. The \emph{nearest-neighbor} attack uses $-d(x, S)$; the \emph{5-neighbor} attack uses minus the mean distance to the five nearest synthetic records; the \emph{calibrated} attack uses $d(x, C) - d(x, S)$, which discounts records that are isolated in the population anyway, in the spirit of per-record calibration~[8]. Following Carlini et al.~[8], we report the true-positive rate at a 1\% false-positive rate (TPR@1\%FPR), read from the ROC curve so that tied scores (8\% of Bank Marketing records have an exact duplicate) are handled correctly. Random guessing gives 1\%. We compute it separately for typical and outlier records, setting the threshold within each group (Section~3).
+
+\textbf{Density attack.} As a stronger attack we implement the idea of DOMIAS~[14] with kernel density estimates: the score of record $x$ is $\log \hat p_S(x) - \log \hat p_C(x)$, where $\hat p_S$ is a Gaussian KDE (bandwidth 0.3) on the encoded synthetic data and $\hat p_C$ a wider KDE (bandwidth 0.6) on the calibration set, which serves as the attacker's sample of the population. A narrow kernel on $S$ picks up synthetic points packed around a specific record; dividing by the population density discounts regions that are dense anyway. We chose the bandwidths on Adult, seed 0, from four candidates, so results on that pair are slightly optimistic for this attack.
 
 \textbf{Outliers.} A record's outlier score is its mean distance to its ten nearest neighbors in the reference set. Our main definition marks the 10\% of training and holdout records with the highest score; for robustness we also use the top 5\% and an isolation forest~[13] fit on the reference set (top 10\%).
 
 \textbf{Planted leakage.} To test H2 we need a generator that leaks only outliers, by a known amount. Starting from CTGAN or TVAE output, we replace $k \in \{12, 25, 50, 100, 250\}$ randomly chosen synthetic rows (0.24\% to 5\%) with near-copies of randomly chosen outlier training records, whose numeric features are perturbed by Gaussian noise with 5\% of each feature's standard deviation so that none is an exact duplicate. We then recompute the DCR share, an \emph{outlier-only DCR share} (the DCR share restricted to synthetic records whose nearest real record is an outlier), and the attack's TPR@1\%FPR on outliers.
 
-All code, results and instructions to reproduce them in about 40 minutes on a laptop CPU are in our repository.
+\textbf{Removing exposed records (onion test).} To test H3 we use the interpolation baseline, the only generator with measurable leakage. In round 0 we generate 5,000 records from $T$, run the nearest-neighbor attack, and mark every member whose score exceeds the threshold that flags 1\% of all holdout records. We then remove these \emph{exposed} members from the training set, generate 5,000 new records from the smaller set, attack again, and repeat for four rounds. The holdout set and the threshold rule stay fixed. We count \emph{newly exposed} members: those exposed in this round who were never exposed before. As a control, a second arm removes the same number of members per round, chosen at random among those not exposed in that round. Both arms shrink the training set by the same amount, so a difference between them is due to \emph{which} records are removed.
+
+\textbf{A differentially private generator.} We add a sixth generator with a formal guarantee, a PrivBayes-style model~[16] whose dependency graph is a tree. Numeric features are discretized into up to 24 bins. A Chow--Liu tree~[17], the maximum spanning tree of pairwise mutual information, is learned and rooted at the label. The model then measures, from the training set, the histogram of the root and the two-way table of each feature with its parent, adds Laplace noise of scale $d/\varepsilon$ to every cell ($d$ = number of features), clips negative counts, and samples synthetic records feature by feature down the tree. Each record adds one count to each of the $d$ tables, so each table has sensitivity 1 and the release is $\varepsilon$-DP by sequential composition. Numeric values are drawn from the calibration-set values in the sampled bin. We treat the schema, the bin edges and the tree structure as public, since they are computed from the calibration set, a disjoint sample of the same population, and we treat the number of training records as public. We use $\varepsilon \in \{0.1, 0.3, 1, 3, 10\}$, plus $\varepsilon = \infty$ (no noise) as a control for the model's own capacity.
+
+All code, results and instructions to reproduce them are in our repository: the main experiments take about 40 minutes on a laptop CPU, the extensions about 30 more.
 
 \section{Results}
 
@@ -111,6 +129,25 @@ Table~\ref{tab:robust} shows how this gap depends on our choices. It holds for b
 \label{tab:robust}
 \end{table}
 
+\textbf{Which attacker does this describe?}\label{sec:threshold} The comparison above sets the 1\% FPR threshold within each group, which models an attacker who targets unusual records. With a single threshold for all records, the picture changes (Table~\ref{tab:threshold}). For the interpolation baseline, outliers sit far from every synthetic record, so few of them pass a threshold set on the whole population: 2.4\% of outlier members on Adult and 1.3\% on Bank Marketing, against 19.0\% and 15.5\% of typical members. But no outlier \emph{non-member} passed that threshold in any run, so every outlier the untargeted attack flags is a true member. Both views are informative: an attacker who looks at unusual records specifically finds them twice as exposed; an attacker who does not finds fewer of them but is never wrong about them. Our H1 claims refer to the targeted attacker.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Adult} & \multicolumn{2}{c}{Bank Marketing} \\
+\cmidrule(l){2-3}\cmidrule(l){4-5}
+Threshold & Typical & Outliers & Typical & Outliers \\
+\midrule
+Set within each group (targeted attacker) & 0.180 & 0.393 & 0.147 & 0.300 \\
+One threshold for all records & 0.190 & 0.024 & 0.155 & 0.013 \\
+\quad Non-members flagged by that threshold & 0.011 & 0.000 & 0.011 & 0.000 \\
+\bottomrule
+\end{tabular}
+\caption{Interpolation baseline, nearest-neighbor attack, kNN outliers (top 10\%): members identified at 1\% FPR under two threshold rules (mean over five seeds). The last row shows the false-positive rate that the single threshold produces within each group.}
+\label{tab:threshold}
+\end{table}
+
 CTGAN, TVAE and the copula show no leakage detectable by any of our attacks. Averaged over the three attacks and three outlier definitions, the identification rate is 1.0--1.1\% overall and 1.2--1.4\% for outliers, and the attack AUC is 0.50--0.51. For these generators H1 cannot be tested directly, because there is no leakage for the aggregate check to miss. This is what motivates the planted test.
 
 \subsection{H2: the aggregate check misses planted outlier leakage}
@@ -132,6 +169,45 @@ Figure~\ref{fig:planted} shows the planted test. The results are almost identica
 
 The outlier-only DCR share does respond to planting, but its value without any leakage already ranges from 0.37 to 0.69, because many synthetic records can share the same few nearest outliers. With 250 planted rows, the CTGAN-based runs on Bank Marketing, and some on Adult, still fall inside that range. Reporting the attack's TPR@1\%FPR on outlier records works much better. Without planting, its largest value over all 30 unaltered runs is 3.3\% on Adult and 2.4\% on Bank Marketing. With 25 planted rows (0.5\%), every run in all four dataset--generator combinations exceeds that maximum; with 12 rows, every Bank Marketing run does. This check needs only nearest-neighbor distances and a holdout set, the same inputs as the DCR share.
 
+\subsection{A stronger attack does not change the picture}
+
+Table~\ref{tab:density} compares the density attack with the nearest-neighbor attack on every generator. For the interpolation baseline it identifies outlier members about as often as the nearest-neighbor attack (42.5\% vs.\ 39.3\% on Adult, 29.4\% vs.\ 30.0\% on Bank Marketing) and still identifies outliers more often than typical records in all ten runs, by a factor of 2.4 on Adult and 1.7 on Bank Marketing. It is better on Adult in all five seeds and mixed on Bank Marketing (better in two seeds, worse in three). Against CTGAN, TVAE and the copula it finds nothing: its mean outlier identification rate is 1.0--1.5\%, and its highest value in any of the 30 runs is 2.5\%. The stronger attack therefore confirms both findings, that outliers are the exposed group when a generator leaks and that the deep generators show no measurable leakage, rather than revealing leakage the simpler attacks missed. One difference is instructive: on the copy baseline the density attack identifies typical members far less often than the nearest-neighbor attack (40\% vs.\ 64\%), because typical records lie in dense regions of the population, which the denominator discounts. Outliers have no such cover.
+
+\begin{table}[h]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/table_density.tex}
+\caption{Members identified at 1\% FPR by the nearest-neighbor attack and the density attack, typical vs.\ outlier records (kNN outliers, top 10\%; mean over five seeds). CTGAN, TVAE and copula data were regenerated for this comparison with the same settings as in Table~\ref{tab:main}.}
+\label{tab:density}
+\end{table}
+
+\subsection{H3: removing exposed records exposes new ones}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_onion.pdf}
+\caption{Onion test on the interpolation baseline (mean $\pm$ 1 s.d.\ over five seeds). After each round, either the members the attack exposed (orange) or the same number of unexposed members chosen at random (blue) are removed, and the generator is refit. Top: members exposed for the first time in each round. Bottom: share of the current training set exposed.}
+\label{fig:onion}
+\end{figure}
+
+Figure~\ref{fig:onion} shows the onion test. Round 0 is the same in both arms: the attack exposes 867 members on Adult and 702 on Bank Marketing (about 17\% and 14\%).
+\begin{itemize}
+\item \textbf{Removing the exposed records exposes a new layer.} When the exposed members are removed, the next generator exposes almost as many \emph{new} members: 831, 721, 651 on Adult and 678, 623, 617 on Bank Marketing in rounds 1--3. When the same number of members are removed at random, the number of newly exposed members falls quickly, to 531, 272, 198 and 500, 331, 214. By round 3 the treatment arm exposes 3.3 times as many new members as the control on Adult and 2.9 times as many on Bank Marketing. The treatment arm exposed more new members than the control in every one of the 30 comparisons (2 datasets $\times$ 5 seeds $\times$ 3 rounds).
+\item \textbf{The overall exposure rate does not go down.} The share of current members exposed rises in both arms (bottom row), from 17\% to about 25\% on Adult, because the generator produces 5,000 records from fewer and fewer training records. It rises equally fast in both arms. Removing the exposed records therefore did not make the remaining data any safer than removing records at random; it changed only \emph{who} was exposed.
+\item \textbf{The new layer includes outliers.} Newly exposed outlier members grow from 12 in round 0 to 28 in round 3 on Adult under treatment, against 5.4 under the control.
+\end{itemize}
+The mechanism is the same as for classifiers~[15]: a record is exposed when the synthetic data near it is attributable to it alone. Removing a record frees that region, and the generator then places synthetic points near neighbors that were previously ``shielded'' by it. Exposure is a property of a record relative to the rest of the training set, not a fixed property of the record.
+
+\subsection{A differentially private generator}
+
+\begin{table}[h]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/table_dp.tex}
+\caption{Differentially private tree generator across privacy budgets (mean over five seeds). $\varepsilon = \infty$ is the same model without noise.}
+\label{tab:dp}
+\end{table}
+
+Table~\ref{tab:dp} shows the DP generator. At every privacy budget, both attacks identify outlier members at about the rate of random guessing: 0.7--1.8\% on average, and at most 3.0\% in any single run, within the range of unaltered CTGAN and TVAE runs (up to 3.7\%), and the DCR share stays at 0.50--0.52. The same holds without noise ($\varepsilon = \infty$): a tree over pairs of features cannot memorize individual records, so the noise has no leakage to remove in our attacks. What the budget controls is utility. On Bank Marketing, TSTR AUC is 0.717 at $\varepsilon = 1$, comparable to CTGAN (0.717) and TVAE (0.745), and drops to 0.621 at $\varepsilon = 0.1$. On Adult, AUC is 0.811 at $\varepsilon = 1$, below CTGAN and TVAE (0.85--0.87); F1 is lower than CTGAN's on both datasets (0.41 vs.\ 0.60 on Adult) because the model rarely predicts the minority class. For a practitioner the comparison is instructive: CTGAN and TVAE also showed no measurable leakage, but only for the attacks we tried; the DP model's guarantee holds against every attack, including on outliers, and on Bank Marketing it costs little utility at $\varepsilon = 1$.
+
 \section{Discussion}
 
 \textbf{Why the aggregate check fails.} The DCR share averages over all synthetic records. Leakage confined to a few hundred of 5,000 rows can only move that average by a few hundredths, which is comparable to its normal variation between runs. The quantity that matters for the exposed people, whether \emph{their} record can be recognized, is not an average over records. Reporting attack success separately for a high-risk group restores the signal, as Carlini et al.~[8] argue for attack evaluation in general.
@@ -142,14 +218,18 @@ The outlier-only DCR share does respond to planting, but its value without any l
 \item report a record-level membership attack at a low false-positive rate, not only its average accuracy or AUC;
 \item report that attack separately for outlier or other high-risk records, and state how they are defined;
 \item treat a passing DCR share as evidence against widespread copying, not as evidence that no record is exposed;
-\item check for exact and near-duplicate records, accounting for duplicates already present in the real data.
+\item check for exact and near-duplicate records, accounting for duplicates already present in the real data;
+\item not treat removing or suppressing the records an attack exposes as a fix: re-run the attack after any change to the training data, since other records take their place (H3);
+\item where a formal guarantee is needed, prefer a differentially private generator, whose protection covers outliers by construction, and report its utility cost.
 \end{enumerate}
 
-\textbf{Limitations.} Our attacks are simple distance-based attacks. ``No leakage'' for CTGAN, TVAE and the copula means none found by these attacks; stronger shadow-model attacks~[6] might find some. The planted test shows that the aggregate check \emph{can} miss concentrated leakage; it does not show that real generators leak in this way or how often. We use two datasets, training sets of 5,000 records and default generator settings. All distances depend on our feature encoding. Finally, H1 is sensitive to how outliers are defined and to the attack, as Table~\ref{tab:robust} shows; the conclusions about H2 hold under every configuration we tried.
+\textbf{Limitations.} Our main attacks are simple distance-based attacks; the density attack is stronger but uses KDE bandwidths chosen on one dataset--seed pair. ``No leakage'' for CTGAN, TVAE and the copula means none found by these attacks; stronger shadow-model attacks~[6] might find some. The planted test shows that the aggregate check \emph{can} miss concentrated leakage; it does not show that real generators leak in this way or how often. We use two datasets, training sets of 5,000 records and default generator settings. All distances depend on our feature encoding. H1 is sensitive to how outliers are defined, to the attack (Table~\ref{tab:robust}) and to whether the threshold targets outliers (Table~\ref{tab:threshold}); the conclusions about H2 hold under every configuration we tried. The onion test uses only the interpolation baseline, since it is the only generator our attacks can break; whether the effect appears for CTGAN or TVAE under a stronger attack is open. Our DP generator has low capacity, so its lack of leakage without noise says little about what DP adds to a high-capacity generator such as a DP-trained CTGAN.
+
+\textbf{Future work.} Natural next steps are (i) shadow-model attacks~[6] on CTGAN and TVAE, to see whether outlier leakage appears in real generators and whether the DCR share misses it there; (ii) the onion test on those generators; (iii) a DP generator with more capacity, such as DP-SGD-trained CTGAN or PrivBayes with two parents per feature, where the noise has leakage to remove; and (iv) more datasets, larger training sets and other encodings.
 
 \section{Conclusion}
 
-A dataset can pass the privacy check most commonly reported for synthetic tabular data while exposing many of its most identifiable records. In our experiments, leakage concentrated on outliers moved the DCR share by less than its normal run-to-run variation, even when half of all outlier records could be identified. A per-group attack report of the same cost detected the same leakage once 0.5\% of rows were affected. Privacy evaluations of synthetic data should report how individual high-risk records fare, not only averages.
+A dataset can pass the privacy check most commonly reported for synthetic tabular data while exposing many of its most identifiable records. In our experiments, leakage concentrated on outliers moved the DCR share by less than its normal run-to-run variation, even when half of all outlier records could be identified. A per-group attack report of the same cost detected the same leakage once 0.5\% of rows were affected. Removing the exposed records is not a remedy: it exposes a new layer of records, while the overall exposure rate stays the same. A differentially private generator avoids the problem by construction, at a utility cost that depends on the dataset and the budget. Privacy evaluations of synthetic data should report how individual high-risk records fare, not only averages.
 
 \section*{Division of Work}
 
@@ -157,7 +237,7 @@ A dataset can pass the privacy check most commonly reported for synthetic tabula
 
 \section*{Code Availability}
 
-Code, results and reproduction instructions: \url{https://github.com/AQjc19/DP598} (\texttt{data.py}, \texttt{generate.py}, \texttt{evaluate.py}, \texttt{make\_figures.py}).
+Code, results and reproduction instructions are at \url{https://github.com/AQjc19/DP598}. The main experiments are in \texttt{data.py}, \texttt{generate.py}, \texttt{evaluate.py} and \texttt{make\_figures.py}; the extensions are in \texttt{extend.py}, \texttt{make\_extension\_figures.py} and the notebook \texttt{extensions.ipynb}.
 
 {\small
 \section*{References}
@@ -175,6 +255,11 @@ Code, results and reproduction instructions: \url{https://github.com/AQjc19/DP59
 \item R. Kohavi. Scaling Up the Accuracy of Naive-Bayes Classifiers: A Decision-Tree Hybrid. KDD, 1996. (UCI Adult dataset.)
 \item S. Moro, P. Cortez, P. Rita. A Data-Driven Approach to Predict the Success of Bank Telemarketing. Decision Support Systems, 62:22--31, 2014. (UCI Bank Marketing dataset.)
 \item F. T. Liu, K. M. Ting, Z.-H. Zhou. Isolation Forest. IEEE ICDM, 2008.
+\item B. van Breugel, H. Sun, Z. Qian, M. van der Schaar. Membership Inference Attacks against Synthetic Data through Overfitting Detection. AISTATS, 2023.
+\item N. Carlini, M. Jagielski, C. Zhang, N. Papernot, A. Terzis, F. Tram\`er. The Privacy Onion Effect: Memorization is Relative. NeurIPS, 2022.
+\item J. Zhang, G. Cormode, C. M. Procopiuc, D. Srivastava, X. Xiao. PrivBayes: Private Data Release via Bayesian Networks. ACM SIGMOD, 2014.
+\item C. Chow, C. Liu. Approximating Discrete Probability Distributions with Dependence Trees. IEEE Transactions on Information Theory, 14(3):462--467, 1968.
+\item C. Dwork, F. McSherry, K. Nissim, A. Smith. Calibrating Noise to Sensitivity in Private Data Analysis. Theory of Cryptography Conference (TCC), 2006.
 \end{enumerate}
 }
 

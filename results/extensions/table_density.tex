@@ -1,0 +1,19 @@
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+& & \multicolumn{2}{c}{Nearest neighbor} & \multicolumn{2}{c}{Density (DOMIAS-style)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Dataset & Generator & Typical & Outliers & Typical & Outliers \\
+\midrule
+Adult & Copy (reference) & 0.637 & 0.628 & 0.397 & 0.628 \\
+ & Interpolation (SMOTE-style) & 0.180 & 0.393 & 0.178 & 0.425 \\
+ & CTGAN & 0.012 & 0.014 & 0.013 & 0.011 \\
+ & TVAE & 0.010 & 0.015 & 0.011 & 0.015 \\
+ & Gaussian copula & 0.011 & 0.013 & 0.012 & 0.011 \\
+\midrule
+Bank Marketing & Copy (reference) & 0.610 & 0.625 & 0.400 & 0.627 \\
+ & Interpolation (SMOTE-style) & 0.147 & 0.300 & 0.176 & 0.294 \\
+ & CTGAN & 0.011 & 0.011 & 0.010 & 0.011 \\
+ & TVAE & 0.011 & 0.012 & 0.011 & 0.011 \\
+ & Gaussian copula & 0.008 & 0.011 & 0.008 & 0.010 \\
+\bottomrule
+\end{tabular}
