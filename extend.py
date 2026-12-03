@@ -256,11 +256,19 @@ def run_onion(args):
                 syn = interpolation(ds, cur, len(train), rng)[ds.cols]
                 s_mem, thr = exposure(ctx.Tr[keep], Ho, ctx.enc.transform(syn))
                 exp = s_mem > thr
-                new = exp & ~ever_exposed[keep]
+                never = ~ever_exposed[keep]
+                new = exp & never
+                # In the 'exposed' arm every earlier-exposed member has been removed, so all
+                # exposures are new; in the 'random' arm earlier-exposed members stay and are
+                # re-exposed. Compare the arms by the RATE at which never-exposed members become
+                # exposed (rate_new), not by the raw count of new exposures.
                 rows.append({"dataset": ds.name, "seed": ctx.seed, "arm": arm, "round": rnd,
                              "n_train": len(keep), "tpr": exp.mean(),
                              "tpr_outlier": exp[om_all[keep]].mean(),
+                             "n_never_exposed": int(never.sum()),
                              "newly_exposed": int(new.sum()),
+                             "reexposed": int((exp & ~never).sum()),
+                             "rate_new": float(new.sum() / max(never.sum(), 1)),
                              "newly_exposed_outliers": int((new & om_all[keep]).sum())})
                 print(rows[-1], flush=True)
                 ever_exposed[keep[exp]] = True
@@ -325,11 +333,11 @@ def plot_dp(df, out):
 
 
 def plot_onion(df, out):
-    g = df.groupby(["arm", "round"]).newly_exposed.mean()
+    g = df.groupby(["arm", "round"]).rate_new.mean()
     fig, ax = plt.subplots(figsize=(4, 2.8))
     for arm in ["exposed", "random"]:
         ax.plot(g.loc[arm].index, g.loc[arm].values, marker="o", label=f"remove {arm}")
-    ax.set_xlabel("Round"); ax.set_ylabel("Newly exposed members"); ax.legend(fontsize=7)
+    ax.set_xlabel("Round"); ax.set_ylabel("Never-exposed members\nexposed this round"); ax.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(Path(out) / "fig_onion.png", dpi=200)
 

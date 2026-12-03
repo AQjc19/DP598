@@ -57,7 +57,7 @@ def table_dp(res):
 def fig_onion(res):
     d = pd.read_csv(res / "onion.csv")
     datasets = list(d.dataset.unique())
-    rows = [("newly_exposed", "Newly exposed members"),
+    rows = [("rate_new", "Share of never-exposed\nmembers exposed this round"),
             ("tpr", "Share of current members\nexposed at 1% FPR")]
     fig, axes = plt.subplots(len(rows), len(datasets), figsize=(6.8, 4.0), sharex=True)
     arms = {"exposed": ("Remove exposed members", ORANGE),
