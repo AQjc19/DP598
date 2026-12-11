@@ -3,3 +3,5 @@ results/synthetic/
 *.aux
 *.log
 *.out
+.ipynb_checkpoints/
+results/extensions_quick/
