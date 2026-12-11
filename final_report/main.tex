@@ -120,6 +120,29 @@ Table~\ref{tab:main} summarizes all generators. CTGAN and TVAE retain most of th
 
 For the interpolation baseline, the attack identifies outlier members about twice as often as typical members: 39.3\% vs.\ 18.0\% on Adult and 30.0\% vs.\ 14.7\% on Bank Marketing (Figure~\ref{fig:main}). Outliers were more exposed in all ten dataset--seed runs (sign test, $p = 0.002$). Interpolating between a rare record and its nearest neighbor produces points that sit close to that record and to few others, so the record is easy to recognize.
 
+\textbf{A worked example.} Table~\ref{tab:example} shows one exposed outlier from Adult (seed 0). The training record belongs to an 81-year-old married man born in Greece, self-employed in tech support, who works 25 hours a week; no other record among all 45,222 in the dataset has that age and country of birth. The interpolation baseline produced a synthetic record that matches him on every feature except the census weight, which differs by 37 out of 184,762, presumably because the interpolation coefficient was close to zero. Its distance to his record is 0.0003, and it is the only synthetic record within 0.5 of him. No outlier in the holdout set lies closer than 1.03 to any synthetic record, so the nearest-neighbor attack flags him as a member at any threshold that flags no outlier non-member. The synthetic record also discloses every other attribute of his, including his income bracket. For a typical record, a synthetic point this close could have been interpolated from any of many similar training records; for an isolated record it can only have come from that record.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Feature & Training record & Nearest synthetic record \\
+\midrule
+Age & 81 & 81 \\
+Native country & Greece & Greece \\
+Marital status & Married-civ-spouse & Married-civ-spouse \\
+Education & Some-college & Some-college \\
+Occupation & Tech-support & Tech-support \\
+Work class & Self-emp-not-inc & Self-emp-not-inc \\
+Hours per week & 25 & 25 \\
+Census weight (fnlwgt) & 184,762 & 184,725 \\
+Income & $\le$\$50K & $\le$\$50K \\
+\bottomrule
+\end{tabular}
+\caption{An exposed outlier on Adult, seed 0: a training record and its nearest synthetic record from the interpolation baseline (selected features; sex, race, relationship and capital gain and loss also match). Distance 0.0003; the nearest synthetic record to any holdout outlier is at distance 1.03 or more.}
+\label{tab:example}
+\end{table}
+
 Table~\ref{tab:robust} shows how this gap depends on our choices. It holds for both kNN-based outlier definitions and is largest for the 5-neighbor attack, which is weaker overall but keeps much of its power on outliers. It disappears on Adult when outliers are defined by an isolation forest (18.2\% vs.\ 17.8\%), which flags records that are extreme in a few features rather than far from all others. It also shrinks under the calibrated attack, which identifies more typical records (20--24\%) and so leaves a smaller margin. The exposure is therefore concentrated on records that are isolated in the distance the attack uses, not on every record one might call unusual.
 
 \begin{table}[h]
@@ -233,7 +256,7 @@ A dataset can pass the privacy check most commonly reported for synthetic tabula
 
 \section*{Division of Work}
 
-\emph{Austin} reformulated the research question after the proposal feedback, implemented the experiment pipeline (data handling, generators, attacks, planted-leakage test, figures), ran the experiments and drafted the report. \emph{Megha} \todo{Megha: describe your contributions, e.g., proposal sections, related work, verification of papers, discussion and checklist}. Both partners co-wrote the proposal and edited the report.
+\emph{Austin} reformulated the research question after the proposal feedback, implemented the experiment pipeline (data handling, generators, attacks, planted-leakage test, figures), ran the experiments and drafted the report. \emph{Megha} extended the study beyond the midterm plan with the experiments in Sections 5.5--5.7: the onion test for H3 with its random-removal control, the density-based attack modeled on DOMIAS, which the midterm report had planned, and the differentially private PrivBayes-style generator with its privacy-budget sweep. She also added the comparison of per-group and single attack thresholds and the worked example of an exposed outlier in Section 5.2, and implemented these extensions in \texttt{extend.py}, \texttt{make\_extension\_figures.py} and the notebook \texttt{extensions.ipynb}. She wrote the corresponding parts of the report (the Background section, H3, the methods and results for the extensions, and the related updates to the recommendations, limitations, future work and references) and prepared the presentation slides. Austin revised the onion-test analysis to compare the two arms by new-exposure rate. Both partners co-wrote the proposal and edited the report.
 
 \section*{Code Availability}
 
