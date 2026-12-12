@@ -15,7 +15,7 @@
 
 \title{\textbf{Good Data or Leaked Data?}\\[2pt]
 \large Aggregate Privacy Checks Miss Leakage Concentrated on Outlier Records in Synthetic Tabular Data}
-\author{Megha Chaudhari \and Austin Qi}
+\author{Megha Chaudhari \and Junchu Qi}
 \date{CSE598 Final Project Report}
 
 \begin{document}
@@ -256,7 +256,7 @@ A dataset can pass the privacy check most commonly reported for synthetic tabula
 
 \section*{Division of Work}
 
-\emph{Austin} reformulated the research question and hypotheses H1--H2 after the proposal feedback, and ran the midterm study. For the final report he built the main experiment pipeline (\texttt{data.py}, \texttt{generate.py}, \texttt{evaluate.py}, \texttt{make\_figures.py}): five generators on two datasets with five seeds, three membership attacks under three outlier definitions, and the planted-leakage test on CTGAN and TVAE that establishes H2. He fixed the handling of tied attack scores caused by duplicate records, added TSTR AUC for the imbalanced Bank Marketing data, and compared candidate remedies, showing that a per-group attack report detects planted leakage while an outlier-only DCR share does not. He wrote the Introduction, Related Work, Methods and Results for H1--H2 (Sections 5.1--5.4), the Discussion and first five recommendations, and the Conclusion; checked the cited papers against their full texts; and set up the repository. When integrating the extensions, he revised the onion-test analysis to compare the two arms by new-exposure rate.
+\emph{Junchu} reformulated the research question and hypotheses H1--H2 after the proposal feedback, and ran the midterm study. For the final report, Junchu built the main experiment pipeline (\texttt{data.py}, \texttt{generate.py}, \texttt{evaluate.py}, \texttt{make\_figures.py}): five generators on two datasets with five seeds, three membership attacks under three outlier definitions, and the planted-leakage test on CTGAN and TVAE that establishes H2. Junchu also fixed the handling of tied attack scores caused by duplicate records, added TSTR AUC for the imbalanced Bank Marketing data, and compared candidate remedies, showing that a per-group attack report detects planted leakage while an outlier-only DCR share does not. Junchu wrote the Introduction, Related Work, Methods and Results for H1--H2 (Sections 5.1--5.4), the Discussion and first five recommendations, and the Conclusion; checked the cited papers against their full texts; and set up the repository. When integrating the extensions, Junchu revised the onion-test analysis to compare the two arms by new-exposure rate.
 
 \emph{Megha} extended the study beyond the midterm plan with the experiments in Sections 5.5--5.7: the onion test for H3 with its random-removal control, the density-based attack modeled on DOMIAS, which the midterm report had planned, and the differentially private PrivBayes-style generator with its privacy-budget sweep. She also added the comparison of per-group and single attack thresholds and the worked example of an exposed outlier in Section 5.2, and implemented these extensions in \texttt{extend.py}, \texttt{make\_extension\_figures.py} and the notebook \texttt{extensions.ipynb}. She wrote the corresponding parts of the report (the Background section, H3, the methods and results for the extensions, and the related updates to the recommendations, limitations, future work and references) and prepared the presentation slides.
 
